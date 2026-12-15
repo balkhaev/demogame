@@ -33,6 +33,7 @@ export interface Wheel {
   x: number;
   y: number;
   contact: boolean;
+  compression: number;
 }
 
 export interface Car {
@@ -60,7 +61,8 @@ export interface RunResult {
 
 export type Phase = 'start' | 'driving' | 'summary' | 'garage' | 'victory';
 export type GameEvent =
-  | { type: 'hit'; obstacle: Obstacle }
+  | { type: 'hit'; obstacle: Obstacle; intensity: number }
+  | { type: 'landing'; x: number; y: number; intensity: number }
   | { type: 'low-fuel' }
   | { type: 'finish' };
 

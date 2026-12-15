@@ -1,5 +1,5 @@
-import { AXLE_OFFSET, WHEEL_BASE, WHEEL_RADIUS } from './config';
-import { ellipse, line, polygon } from './drawing';
+import { WHEEL_BASE, WHEEL_RADIUS } from './config';
+import { coilOver, ellipse, line, polygon } from './drawing';
 import type { Car, Levels, Obstacle } from './types';
 
 export function drawVehicle(ctx: CanvasRenderingContext2D, car: Car, levels: Levels, boosting: boolean, powered: boolean, t: number): void {
@@ -8,12 +8,14 @@ export function drawVehicle(ctx: CanvasRenderingContext2D, car: Car, levels: Lev
   ctx.lineWidth = .045;
   line(ctx, [[-2.20, .30], [-1.4, .45], [1.71, .45], [2.26, .25]], '#201e21', .27);
   line(ctx, [[-2.18, .24], [2.18, .24]], '#a66d46', .11);
-  for (const axle of [-WHEEL_BASE / 2, WHEEL_BASE / 2]) {
-    line(ctx, [[axle - .24, -.1], [axle + .10, AXLE_OFFSET + .19]], '#b6a084', .12);
-    for (let coil = 0; coil < 5; coil++) {
-      const y = coil * .078;
-      line(ctx, [[axle - .18 + y * .60, y], [axle + .02 + y * .60, y + .02]], '#543932', .046);
-    }
+  const cos = Math.cos(car.pitch);
+  const sin = Math.sin(car.pitch);
+  for (const [axle, wheel] of [[-WHEEL_BASE / 2, car.rear], [WHEEL_BASE / 2, car.front]] as const) {
+    const dx = wheel.x - car.x;
+    const dy = car.y - wheel.y;
+    const hubX = dx * cos - dy * sin;
+    const hubY = dx * sin + dy * cos;
+    coilOver(ctx, axle - .27, -.12, hubX, hubY);
   }
 
   if (boosting) {
@@ -51,8 +53,8 @@ export function drawVehicle(ctx: CanvasRenderingContext2D, car: Car, levels: Lev
   ctx.closePath();
   ctx.fillStyle = bodyPaint;
   ctx.fill();
-  ctx.strokeStyle = '#2c2424';
-  ctx.lineWidth = .084;
+  ctx.strokeStyle = '#2b2025';
+  ctx.lineWidth = .13;
   ctx.stroke();
   line(ctx, [[-2.22, -.04], [-1.96, -.23], [-1.28, -.30], [-1.03, -.49], [-.69, -1.20], [.07, -1.27], [.57, -1.02], [1.07, -.5], [1.88, -.39]], '#f0b37b', .05);
 
@@ -108,7 +110,8 @@ export function drawVehicle(ctx: CanvasRenderingContext2D, car: Car, levels: Lev
     ctx.translate(wheel.x - car.x, car.y - wheel.y);
     ctx.rotate(car.rotation);
     ellipse(ctx, 0, 0, WHEEL_RADIUS, WHEEL_RADIUS, '#1e1b21');
-    ellipse(ctx, 0, 0, .49, .49, '#373137');
+    ellipse(ctx, 0, 0, .505, .505, '#9d7961');
+    ellipse(ctx, 0, 0, .47, .47, '#373137');
     for (let lug = 0; lug < 12; lug++) {
       ctx.rotate(Math.PI / 6);
       line(ctx, [[-.088,.46],[.083,.54]], '#665453', .063);
@@ -130,13 +133,13 @@ export function drawObstacle(ctx: CanvasRenderingContext2D, obstacle: Obstacle):
   const { width, height, kind } = obstacle;
   ctx.lineWidth = .07;
   if (kind === 'crate') {
-    ctx.fillStyle = '#956147';
+    ctx.fillStyle = '#8f5537';
     ctx.fillRect(-width / 2, -height, width, height);
     for (let board = 0; board < 5; board++) {
       const y = -height + board * height / 5;
       line(ctx, [[-width / 2, y], [width / 2, y]], board % 2 ? '#6c4638' : '#bb8052', .07);
     }
-    ctx.strokeStyle = '#cf9a64';
+    ctx.strokeStyle = '#f2bb79';
     ctx.lineWidth = .12;
     ctx.strokeRect(-width / 2, -height, width, height);
     line(ctx, [[-width * .44, -.12], [width * .43, -height + .12]], '#d59a61', .16);
@@ -144,24 +147,25 @@ export function drawObstacle(ctx: CanvasRenderingContext2D, obstacle: Obstacle):
     const paint = ctx.createLinearGradient(-width / 2, 0, width / 2, 0);
     paint.addColorStop(0, '#633a36');
     paint.addColorStop(.5, '#b0654b');
-    paint.addColorStop(1, '#653c38');
+    paint.addColorStop(1, '#542b30');
     ctx.fillStyle = paint;
     ctx.fillRect(-width / 2, -height + .13, width, height - .16);
     ellipse(ctx, 0, -height + .14, width / 2, .15, '#cf9873');
     ellipse(ctx, .15, -height + .14, .12, .047, '#683e36');
     for (const y of [-.32, -1.34]) line(ctx, [[-width / 2, y], [width / 2, y]], '#432c2e', .075);
-    polygon(ctx, [[-.23,-.74], [0,-1.03], [.23,-.74], [0,-.46]], '#deb875');
+    polygon(ctx, [[-.23,-.74], [0,-1.03], [.23,-.74], [0,-.46]], '#ffcf7e', '#48292b');
   } else if (kind === 'drone') {
     polygon(ctx, [[-1.37,-.26], [-.98,-.52], [-.69,-.98], [-.29,-1.29], [.48,-1.35], [.77,-.90], [1.35,-.65], [1.34,-.37], [.43,-.30], [-.23,-.1]], '#686e60', '#372d2b');
     polygon(ctx, [[-.53,-.90], [-.24,-1.19], [.42,-1.2], [.58,-.97]], '#b2bd9b');
     line(ctx, [[-.54,-.58], [.24,-.56], [.63,-.69]], '#443737', .1);
     ellipse(ctx, .70, -.75, .10, .09, '#f2b976');
-    line(ctx, [[-.88,-.61], [-1.18,-.93]], '#b6a17e', .09);
+    line(ctx, [[-.88,-.61], [-1.18,-.93]], '#d9c69a', .11);
+    line(ctx, [[-.99,-.53], [-.72,-.9], [-.29,-1.20], [.45,-1.26]], '#d2bd94', .074);
   } else {
     polygon(ctx, [[-1.17, 0], [-.86, -.93], [-.31, -.62], [-.08, -1.91], [.29, -2.04], [.55, -1.15], [.94, -1.29], [1.19, 0]], '#6f6155', '#392d30');
     line(ctx, [[-.91,-.76], [.95,-.30]], '#ae775a', .26);
     line(ctx, [[-.44,-.13], [.20,-1.96]], '#b8a27e', .15);
-    line(ctx, [[.45,-1.12], [.97,-1.18]], '#c2aa81', .13);
+    line(ctx, [[.45,-1.12], [.97,-1.18]], '#dec398', .14);
     line(ctx, [[-.83,-.12], [.79,-.56]], '#3b3234', .2);
   }
 }

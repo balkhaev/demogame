@@ -73,7 +73,9 @@ button svg, .brand-mark svg { flex: 0 0 auto; }
 .hud-label small, .reading small { font-size: 10px; font-weight: 500; color: var(--muted); }
 .fuel-bar, .route-bar { position: relative; height: 7px; background: #503c32; border-radius: 2px; overflow: hidden; }
 .fuel-bar > div, .route-bar > div { height: 100%; background: linear-gradient(90deg, #d98250, #f7bd78); transition: width 110ms linear; }
-.fuel-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #2a2120 calc(10% - 2px) 10%); }
+.fuel-bar { height: 10px; outline: 1px solid #9e6d50; background: #1b1517; }
+.fuel-bar > div { background: linear-gradient(90deg, #eea059, #ffd997); }
+.fuel-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #2a2120 calc(10% - 1px) 10%); }
 .route-bar > div { background: #e8ad75; }
 .route-bar i { position: absolute; width: 1px; top: 0; bottom: 0; background: #8d6650; }
 .fuel.low .hud-label, .fuel.low .hud-label strong, .fuel.low .hud-label svg { color: #ff9a79; }
@@ -198,10 +200,10 @@ kbd { font: 600 11px/1 var(--mono); min-width: 21px; text-align: center; color: 
 
 .touch-controls { display: none; position: absolute; z-index: 3; bottom: 12px; left: 12px; right: 12px; justify-content: space-between; gap: 8px; pointer-events: none; }
 .touch-controls > div { display: flex; gap: 6px; }
-.touch-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: clamp(51px, 14vw, 76px); min-height: clamp(51px, 15vw, 77px); padding: 4px 2px; pointer-events: auto; border: 1px solid #d6a47fc9; border-radius: 8px; background: #392b2bee; color: #f5dec2; font: 700 10px var(--mono); text-transform: uppercase; overflow: hidden; }
-.touch-throttle { background: #edac65; color: #30201d; border-color: #ffd298; }
-.touch-btn[aria-disabled="true"] { color: #c4a492; opacity: .73; }
-.touch-btn[aria-pressed="true"] { background: #ffd399; color: #34231c; border-color: #fff0c8; }
+.touch-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: clamp(54px, 15vw, 76px); min-height: clamp(55px, 15vw, 77px); padding: 4px 3px; pointer-events: auto; border: 1px solid #e8bb90; border-radius: 8px; background: #30242a; color: #fff1db; font: 800 11px var(--mono); text-transform: uppercase; overflow: hidden; box-shadow: 0 2px 6px #19131ae0; }
+.touch-throttle { background: #f7bd76; color: #271a19; border-color: #fff0c5; }
+.touch-btn[aria-disabled="true"] { color: #b7a69d; border-color: #93796c; background: #2b2226; }
+.touch-btn[aria-pressed="true"] { background: #ffe3ae; color: #34231c; border-color: #fff6dd; box-shadow: inset 0 0 0 2px #8c4c33, 0 2px 6px #19131ae0; }
 .touch-btn > i { position: absolute; bottom: 0; left: 0; height: 3px; background: #ffc475; }
 
 @media (pointer: coarse), (max-width: 710px) {
@@ -228,7 +230,9 @@ kbd { font: 600 11px/1 var(--mono); min-width: 21px; text-align: center; color: 
   .hud-label strong { font-size: 10px; }
   .hud-label small, .reading small { font-size: 7px; }
   .reading > strong { font-size: 15px; }
-  .fuel-bar, .route-bar { height: 5px; }
+  .route-bar { height: 5px; }
+  .fuel-bar { height: 8px; }
+  .fuel .hud-label strong { font-size: 11px; }
   .fuel.low .hud-label span { font-size: 0; }
   .fuel.low .hud-label span::after { content: "Мало"; font-size: 8px; }
   .scene-caption { right: 9px; bottom: 10px; font-size: 9px; }

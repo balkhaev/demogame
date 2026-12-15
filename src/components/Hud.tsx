@@ -9,7 +9,8 @@ export function Hud({ progress, meter }: { progress: Progress; meter: Readout })
     <section className="hud" aria-label="Приборная панель">
       <div className={'hud-cell fuel' + (meter.lowFuel ? ' low' : '')}>
         <div className="hud-label"><Icon name="fuel" size={16} /><span>{meter.lowFuel ? 'Мало топлива' : 'Топливо'}</span><strong data-testid="fuel">{percent}%</strong></div>
-        <div className="fuel-bar" role="meter" aria-label="Топливо" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        <div className="fuel-bar" role="meter" aria-label="Топливо" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}
+          aria-valuetext={percent + '%' + (meter.lowFuel ? ', мало топлива' : '')}>
           <div style={{ width: percent + '%' }} />
         </div>
       </div>

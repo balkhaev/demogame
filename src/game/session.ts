@@ -152,7 +152,8 @@ export class GameSession {
     this.clock.advance(frameTime, dt => stepRun(this.run, this.input, dt));
     const events = this.run.events.splice(0);
     for (const event of events) {
-      if (event.type === 'hit') this.audio.hit();
+      if (event.type === 'hit') this.audio.hit(event.intensity);
+      else if (event.type === 'landing') this.audio.land(event.intensity);
       else if (event.type === 'low-fuel') this.audio.lowFuel();
       else this.audio.finish();
     }

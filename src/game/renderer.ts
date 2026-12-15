@@ -34,8 +34,10 @@ export class Renderer {
   private pixelRatio = 1;
   private cameraX = INITIAL_X;
   private cameraY = 0;
+  private cameraScale = 0;
   private clock = 0;
-  private dustBudget = 0;
+  private rearDust = 0;
+  private frontDust = 0;
   private particles: Particle[] = [];
   private popups: Popup[] = [];
 
@@ -54,7 +56,9 @@ export class Renderer {
   reset(run: Run): void {
     this.cameraX = run.car.x;
     this.cameraY = terrainHeight(run.car.x);
-    this.dustBudget = 0;
+    this.cameraScale = 0;
+    this.rearDust = 0;
+    this.frontDust = 0;
     this.particles = [];
     this.popups = [];
   }
@@ -63,17 +67,25 @@ export class Renderer {
     const { ctx, width, height } = this;
     if (!width || !height) return;
     this.clock += dt;
-    for (const event of events) if (event.type === 'hit') this.impact(event);
+    for (const event of events) {
+      if (event.type === 'hit') this.impact(event);
+      else if (event.type === 'landing') this.landing(event);
+    }
     this.updateParticles(run, phase === 'driving', dt);
 
     const portrait = width < 600 && height > width * 1.05;
     const compact = height < 455;
     const parked = phase === 'start';
-    const scale = parked ? clamp(height / (portrait ? 20 : 13.4), 16, 52)
+    const speedFactor = parked ? 0 : clamp((run.car.vx - 10) / 28, 0, 1);
+    const baseScale = parked ? clamp(height / (portrait ? 20 : 13.4), 16, 52)
       : clamp(Math.min(width / (portrait ? 24 : 38), height / 19), 12, 35);
+    const targetScale = baseScale * (1 - .10 * speedFactor);
+    this.cameraScale += this.cameraScale ? (targetScale - this.cameraScale) * (1 - Math.exp(-dt * 7)) : targetScale;
+    const scale = this.cameraScale;
     const anchorX = width * (parked ? (portrait ? .62 : .742) : (portrait ? .32 : .29));
     const baseline = height * (parked ? (portrait ? .84 : .746) : (compact ? .66 : .76));
-    this.cameraX += (run.car.x - this.cameraX) * (1 - Math.exp(-dt * 13));
+    const targetX = run.car.x + speedFactor * 5.2;
+    this.cameraX += (targetX - this.cameraX) * (1 - Math.exp(-dt * 13));
     const targetY = terrainHeight(run.car.x) + Math.max(0, run.car.y - terrainHeight(run.car.x) - 1.5) * .55;
     this.cameraY += (targetY - this.cameraY) * (1 - Math.exp(-dt * 4.7));
     const x = (wx: number) => anchorX + (wx - this.cameraX) * scale;
@@ -114,36 +126,55 @@ export class Renderer {
   }
 
   private impact(event: Extract<GameEvent, { type: 'hit' }>): void {
-    const { obstacle } = event;
+    const { obstacle, intensity } = event;
     const y = terrainHeight(obstacle.x);
     this.popups.push({ x: obstacle.x, y: y + obstacle.height + 1.1, amount: obstacle.scrap, life: 1.35 });
-    for (let index = 0; index < 23; index++) {
-      const kind = index < 12 ? 'chip' : 'spark';
+    const count = Math.round(6 + 22 * intensity);
+    for (let index = 0; index < count; index++) {
+      const kind = index < count * .52 ? 'chip' : 'spark';
       const duration = .35 + Math.random() * .63;
       this.particles.push({
         x: obstacle.x + (Math.random() - .5) * obstacle.width,
         y: y + .15 + Math.random() * obstacle.height,
-        vx: -5 + Math.random() * 18, vy: 2 + Math.random() * 11,
+        vx: (-5 + Math.random() * 18) * (.4 + .6 * intensity), vy: 2 + Math.random() * 11 * intensity,
         life: duration, duration, color: kind === 'chip' ? obstacleColor[obstacle.kind] : '#ffe5a0',
         size: .05 + Math.random() * (kind === 'chip' ? .26 : .13), kind,
       });
     }
   }
 
+  private landing({ x, y, intensity }: Extract<GameEvent, { type: 'landing' }>): void {
+    const count = Math.round(20 * intensity);
+    for (let index = 0; index < count; index++) {
+      const duration = .25 + Math.random() * .28;
+      this.particles.push({
+        x: x + (Math.random() - .5) * .8, y: y + .14,
+        vx: (Math.random() - .55) * 9 * intensity, vy: .8 + Math.random() * 5 * intensity,
+        life: duration, duration, color: '#e9b483', size: .06 + intensity * .13, kind: 'chip',
+      });
+    }
+  }
+
+  private emitDust(wheel: Run['car']['rear'], budget: number): number {
+    while (budget >= 1) {
+      budget--;
+      const duration = .62 + Math.random() * .57;
+      this.particles.push({
+        x: wheel.x - .38, y: wheel.y - .36 + Math.random() * .24,
+        vx: -.8 - Math.random() * 4.3, vy: .25 + Math.random() * 1.1,
+        life: duration, duration, color: Math.random() > .5 ? '#d58e61' : '#ebb078',
+        size: .13 + Math.random() * .22, kind: 'dust',
+      });
+    }
+    return budget;
+  }
+
   private updateParticles(run: Run, active: boolean, dt: number): void {
     const { car } = run;
-    if (active && car.rear.contact && (car.vx > 1 || run.boosting)) {
-      this.dustBudget += dt * (10 + car.vx * 1.65);
-      while (this.dustBudget > 1) {
-        this.dustBudget--;
-        const duration = .62 + Math.random() * .57;
-        this.particles.push({
-          x: car.rear.x - .38, y: car.rear.y - .36 + Math.random() * .24,
-          vx: -.8 - Math.random() * 4.3, vy: .25 + Math.random() * 1.1,
-          life: duration, duration, color: Math.random() > .5 ? '#d58e61' : '#ebb078',
-          size: .13 + Math.random() * .22, kind: 'dust',
-        });
-      }
+    if (active && (car.vx > 1 || run.boosting)) {
+      const budget = dt * (10 + car.vx * 1.65);
+      this.rearDust = car.rear.contact ? this.emitDust(car.rear, this.rearDust + budget * .65) : 0;
+      this.frontDust = car.front.contact ? this.emitDust(car.front, this.frontDust + budget * .35) : 0;
     }
     for (const particle of this.particles) {
       particle.x += particle.vx * dt;

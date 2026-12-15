@@ -32,9 +32,11 @@ function collide(run: Run, previousX: number, obstacles: readonly Obstacle[]): v
     run.broken.add(obstacle.id);
     run.hitScrap += obstacle.scrap;
     const protection = upgradeValue(run.levels, 'bumper') / 100;
-    run.car.vx *= 1 - (0.25 + 0.025 * obstacle.height) * (1 - protection);
-    run.car.angularVelocity += 0.45 * (1 - protection);
-    run.events.push({ type: 'hit', obstacle });
+    const speedLoss = run.car.vx * (0.25 + 0.025 * obstacle.height) * (1 - protection);
+    const intensity = clamp(speedLoss / 8, .03, 1);
+    run.car.vx -= speedLoss;
+    run.car.angularVelocity += .45 * intensity;
+    run.events.push({ type: 'hit', obstacle, intensity });
   }
 }
 

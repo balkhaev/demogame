@@ -193,7 +193,8 @@ export function drawTerrain(ctx: CanvasRenderingContext2D, view: View): void {
     polygon(ctx, [[px, py], [px + span * .32, py - span * .23], [px + span, py - .3], [px + span * .63, py + span * .24]], i % 3 === 0 ? '#ecb0856c' : '#38253075');
   }
   ctx.restore();
-  line(ctx, surface, '#f2b487', Math.max(1.7, scale * .1));
+  line(ctx, surface, '#382727', Math.max(3, scale * .17));
+  line(ctx, surface, '#ffd39a', Math.max(1.5, scale * .073));
 }
 
 function yucca(ctx: CanvasRenderingContext2D, px: number, py: number, scale: number, variant: number): void {

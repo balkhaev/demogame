@@ -77,11 +77,66 @@ describe('run economy', () => {
       run.car.vx = 12;
       stepRun(run, gas, STEP, [crate]);
       expect(run.hitScrap).toBe(12);
-      expect(run.events).toEqual([{ type: 'hit', obstacle: crate }]);
+      expect(run.events).toEqual([{ type: 'hit', obstacle: crate, intensity: expect.any(Number) }]);
     }
     expect(ram.car.vx).toBeGreaterThan(base.car.vx);
+    expect(ram.events[0]).toMatchObject({ intensity: expect.any(Number) });
+    const [baseHit] = base.events;
+    const [ramHit] = ram.events;
+    if (baseHit.type !== 'hit' || ramHit.type !== 'hit') throw new Error('Expected obstacle hits');
+    expect(ramHit.intensity).toBeLessThan(baseHit.intensity);
     stepRun(base, gas, STEP, [crate]);
     expect(base.hitScrap).toBe(12);
+  });
+
+  it('uses the same fixed-step trajectory and peak height at 30, 60 and 120 Hz', () => {
+    const runAt = (hz: number) => {
+      const run = createRun({ ...freshProgress().levels, tank: 2, engine: 2, nitro: 2 });
+      const clock = createClock();
+      const sequence = [gas, { ...gas, boost: true }, EMPTY_CONTROLS,
+        { ...EMPTY_CONTROLS, brake: true, tiltForward: true }, gas];
+      let step = 0;
+      let peak = run.car.y;
+      const checkpoints: Array<{ distance: number; vx: number; y: number; peak: number }> = [];
+      for (let frame = 1; frame <= hz * 10; frame++) {
+        clock.advance(1 / hz, dt => {
+          stepRun(run, sequence[Math.floor(step / 240)], dt);
+          step++;
+          peak = Math.max(peak, run.car.y);
+        });
+        if (frame % (hz * 2) === 0) checkpoints.push({ distance: run.distance, vx: run.car.vx, y: run.car.y, peak });
+      }
+      expect(step).toBe(1200);
+      return checkpoints;
+    };
+    const at60 = runAt(60);
+    expect(runAt(30)).toEqual(at60);
+    expect(runAt(120)).toEqual(at60);
+  });
+
+  it.each(['crate', 'barrel', 'scrap', 'drone'] as const)('awards a %s once and ignores an overhead pass', kind => {
+    const prototype = generateObstacles().find(obstacle => obstacle.kind === kind)!;
+    const obstacle = { ...prototype, x: 6.3 };
+    const approach = (vx: number, height: number) => {
+      const run = createRun(freshProgress().levels);
+      run.car.vx = vx;
+      run.car.y += height;
+      for (let step = 0; step < 15; step++) stepRun(run, gas, STEP, [obstacle]);
+      return run;
+    };
+    const slow = approach(5, 0);
+    const fast = approach(25, 0);
+    const above = approach(25, 7);
+    for (const run of [slow, fast]) {
+      expect(run.hitScrap).toBe(obstacle.scrap);
+      expect(run.events.filter(event => event.type === 'hit')).toHaveLength(1);
+    }
+    const [slowHit] = slow.events;
+    const [fastHit] = fast.events;
+    if (slowHit.type !== 'hit' || fastHit.type !== 'hit') throw new Error('Expected obstacle hits');
+    expect(fastHit.intensity).toBeGreaterThan(slowHit.intensity);
+    expect(above.hitScrap).toBe(0);
+    expect(above.events.filter(event => event.type === 'hit')).toHaveLength(0);
   });
 
   it('uses the upgrade charge and extra fuel while boosting', () => {

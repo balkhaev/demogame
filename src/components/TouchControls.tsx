@@ -3,6 +3,12 @@ import type { PointerEvent } from 'react';
 import type { Controls } from '../game/types';
 import { Icon } from './Icons';
 
+const touchHint: Partial<Record<keyof Controls, string>> = {
+  brake: 'Замедляет на земле и поднимает нос в прыжке',
+  tiltForward: 'Опускает нос в прыжке',
+  throttle: 'Разгоняет багги на земле',
+};
+
 export function TouchControls({ boost, charge, onDown, onUp }: {
   boost: boolean;
   charge: number;
@@ -29,7 +35,7 @@ export function TouchControls({ boost, charge, onDown, onUp }: {
 
   function button(action: keyof Controls, text: string, icon: 'left' | 'right' | 'up' | 'bolt', disabled = false) {
     return <button type="button" className={'touch-btn touch-' + action}
-      aria-label={text} aria-pressed={Object.values(held).includes(action)} aria-disabled={disabled}
+      aria-label={text} aria-description={touchHint[action]} aria-pressed={Object.values(held).includes(action)} aria-disabled={disabled}
       onPointerDown={event => { if (!disabled) press(action, event); }}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onContextMenu={event => event.preventDefault()}>
       <Icon name={icon} size={22} />

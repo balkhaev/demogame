@@ -24,3 +24,21 @@ export function ellipse(ctx: CanvasRenderingContext2D, x: number, y: number, rx:
   ctx.fillStyle = color;
   ctx.fill();
 }
+
+export function coilOver(ctx: CanvasRenderingContext2D, mountX: number, mountY: number, hubX: number, hubY: number): void {
+  const dx = hubX - mountX;
+  const dy = hubY - mountY;
+  const length = Math.hypot(dx, dy) || 1;
+  const normalX = dy / length;
+  const normalY = -dx / length;
+  line(ctx, [[mountX, mountY], [hubX, hubY]], '#2b2023', .20);
+  line(ctx, [[mountX, mountY], [hubX, hubY]], '#f0d0a6', .077);
+  const coils: [number, number][] = [];
+  for (let turn = 0; turn <= 10; turn++) {
+    const along = .22 + turn * .058;
+    const across = turn % 2 ? -.10 : .10;
+    coils.push([mountX + dx * along + normalX * across, mountY + dy * along + normalY * across]);
+  }
+  line(ctx, coils, '#35252a', .112);
+  line(ctx, coils, '#dbad83', .046);
+}

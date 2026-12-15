@@ -47,7 +47,15 @@ export class GameAudio {
     this.motorGain.gain.setTargetAtTime(active ? 0.062 + Number(throttle) * 0.042 : 0, time, 0.11);
   }
 
-  hit(): void {
+  hit(intensity: number): void {
+    this.contactSound(intensity, 1050, 72, .04 + .22 * intensity);
+  }
+
+  land(intensity: number): void {
+    this.contactSound(intensity, 430, 54, .20 * intensity);
+  }
+
+  private contactSound(intensity: number, cutoff: number, frequency: number, volume: number): void {
     const context = this.context;
     if (!context || !this.master) return;
     const size = Math.floor(context.sampleRate * 0.2);
@@ -59,11 +67,11 @@ export class GameAudio {
     const gain = context.createGain();
     source.buffer = buffer;
     filter.type = 'lowpass';
-    filter.frequency.value = 1050;
-    gain.gain.value = 0.5;
+    filter.frequency.value = cutoff;
+    gain.gain.value = .52 * intensity;
     source.connect(filter).connect(gain).connect(this.master);
     source.start();
-    this.note(72, 0, 0.15, 0.22, 'triangle');
+    this.note(frequency, 0, .15, volume, 'triangle');
   }
 
   buy(): void {
